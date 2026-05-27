@@ -8,8 +8,32 @@
         h1 { margin: 0 0 0.25rem; font-size: 1.25rem; }
         a { color: #1e6fd9; text-decoration: none; }
         a:hover { text-decoration: underline; }
-        .meta { color: #555; font-size: 0.9rem; margin-bottom: 0.5rem; }
-        .meta span { margin-right: 1rem; }
+        .meta {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+            color: #555;
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .tools-toggle {
+            margin-left: auto;
+            background: transparent;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            padding: 0.25rem 0.6rem;
+            cursor: pointer;
+            font-size: 0.85rem;
+            color: #555;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+        .tools-toggle:hover { background: #f4f4f4; }
+
+        body.tools-hidden #tools { display: none; }
         .status { font-weight: 600; }
         .status-Running         { color: #1e6fd9; }
         .status-Completed       { color: #2a8b3c; }
@@ -248,7 +272,9 @@
         <span>Run ID: <code id="run-id">—</code></span>
         <span>Status: <span id="wf-status" class="status">—</span></span>
         <span id="poll-status" style="color:#888;">—</span>
+        <button id="tools-toggle" class="tools-toggle" title="Show/hide tools">⚙️ Tools</button>
     </div>
+    <div id="tools">
     <div class="marker-toolbar">
         <span class="input-icon" title="Marker">📍</span>
         <input type="text" id="marker-label" placeholder="Marker label (Enter to add)" autocomplete="off">
@@ -278,6 +304,7 @@
         <input type="search" id="event-search" placeholder="Filter events by type or name…" autocomplete="off">
         <label><input type="checkbox" id="show-task-events"> Show workflow task events</label>
     </div>
+    </div><!-- /#tools -->
     <div class="events" id="events">
         <div class="placeholder">Fetching events…</div>
     </div>
@@ -774,7 +801,22 @@
             }
         }
 
+        const TOOLS_HIDDEN_KEY = 'tev:tools-hidden';
+        function applyToolsVisibility() {
+            const hidden = localStorage.getItem(TOOLS_HIDDEN_KEY) !== 'false';
+            document.body.classList.toggle('tools-hidden', hidden);
+            const btn = document.getElementById('tools-toggle');
+            if (btn) btn.title = hidden ? 'Show tools' : 'Hide tools';
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
+            applyToolsVisibility();
+            document.getElementById('tools-toggle').addEventListener('click', () => {
+                const currentlyHidden = document.body.classList.contains('tools-hidden');
+                localStorage.setItem(TOOLS_HIDDEN_KEY, currentlyHidden ? 'false' : 'true');
+                applyToolsVisibility();
+            });
+
             wfIdEl.textContent = workflowId ?? '(missing workflow id)';
             runIdEl.textContent = runId ?? '—';
 
