@@ -7,5 +7,23 @@
     "endEventId": 7,
     "label": "Verify Failure",
     "color": "red"
+  },
+  {
+    "id": "bc1fdf49-1ad3-42b5-b567-9845080b0e12",
+    "workflowId": "customer-281df1a1-58d5-47b1-8a52-1f4e1fed5610",
+    "runId": "019e6964-9326-7d71-973a-994679b7569e",
+    "startEventId": 6,
+    "endEventId": 18,
+    "label": "Region 1",
+    "color": "red"
+  },
+  {
+    "id": "fb035336-c7ff-4b20-92ec-ee07caa58c70",
+    "workflowId": "customer-eb807d2b-1fac-44a0-b712-53c201d29ca0",
+    "runId": "019e6975-9a9c-7591-a1ca-005917cdb83f",
+    "startEventId": 28,
+    "endEventId": 30,
+    "label": "Notify in slack",
+    "color": "orange"
   }
 ]

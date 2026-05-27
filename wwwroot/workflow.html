@@ -133,10 +133,22 @@
 
         .region-header {
             display: flex;
+            align-items: stretch;
+            border-bottom: 1px solid #eee;
+        }
+        .region-header .region-emoji {
+            flex: 0 0 2.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1em;
+        }
+        .region-header .region-content {
+            flex: 1;
+            display: flex;
             align-items: center;
             gap: 0.75rem;
             padding: 0.45rem 0.75rem;
-            border-bottom: 1px solid #eee;
             color: white;
             font-size: 0.9rem;
             font-weight: 600;
@@ -188,10 +200,22 @@
 
         .marker-row {
             display: flex;
+            align-items: stretch;
+            border-bottom: 1px solid #eee;
+        }
+        .marker-row .marker-emoji {
+            flex: 0 0 2.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1em;
+        }
+        .marker-row .marker-content {
+            flex: 1;
+            display: flex;
             align-items: center;
             gap: 0.75rem;
             padding: 0.45rem 0.75rem;
-            border-bottom: 1px solid #eee;
             color: white;
             font-size: 0.9rem;
             font-weight: 600;
@@ -462,13 +486,16 @@
         }
 
         function makeRegionHeader(r) {
+            const bg = COLOR_HEX[r.color] || '#888';
             const div = document.createElement('div');
             div.className = 'region-header';
-            div.style.background = COLOR_HEX[r.color] || '#888';
             div.innerHTML = `
-                <span class="region-label">${escapeHtml(r.label)}</span>
-                <span class="region-range">events ${r.startEventId}–${r.endEventId}</span>
-                <button class="region-delete" title="Delete region">&times;</button>
+                <span class="region-emoji" style="background: ${colorToRgba(r.color, 0.12)}">🎬</span>
+                <div class="region-content" style="background: ${bg}">
+                    <span class="region-label">${escapeHtml(r.label)}</span>
+                    <span class="region-range">events ${r.startEventId}–${r.endEventId}</span>
+                    <button class="region-delete" title="Delete region">&times;</button>
+                </div>
             `;
             const btn = div.querySelector('.region-delete');
             btn.addEventListener('click', async (e) => {
@@ -495,13 +522,16 @@
         }
 
         function makeMarkerNode(m) {
+            const bg = COLOR_HEX[m.color] ?? '#888';
             const div = document.createElement('div');
             div.className = 'marker-row';
-            div.style.background = COLOR_HEX[m.color] ?? '#888';
             div.innerHTML = `
-                <span class="marker-time">${formatTime(m.timestamp)}</span>
-                <span class="marker-label">${escapeHtml(m.label)}</span>
-                <button class="marker-delete" title="Delete marker">&times;</button>
+                <span class="marker-emoji">📍</span>
+                <div class="marker-content" style="background: ${bg}">
+                    <span class="marker-time">${formatTime(m.timestamp)}</span>
+                    <span class="marker-label">${escapeHtml(m.label)}</span>
+                    <button class="marker-delete" title="Delete marker">&times;</button>
+                </div>
             `;
             const btn = div.querySelector('.marker-delete');
             btn.addEventListener('click', async (e) => {

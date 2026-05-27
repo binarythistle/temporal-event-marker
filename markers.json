@@ -62,5 +62,37 @@
     "label": "wairting for db to recover",
     "color": "purple",
     "timestamp": "2026-05-27T12:10:58.917+00:00"
+  },
+  {
+    "id": "10519c03-d50e-4824-b4c6-4d1251484f3c",
+    "workflowId": "customer-281df1a1-58d5-47b1-8a52-1f4e1fed5610",
+    "runId": "019e6964-9326-7d71-973a-994679b7569e",
+    "label": "Marker 1",
+    "color": "red",
+    "timestamp": "2026-05-27T12:34:38.55+00:00"
+  },
+  {
+    "id": "e9529ddb-d09c-4bde-909f-4d53ba5dc8e9",
+    "workflowId": "customer-281df1a1-58d5-47b1-8a52-1f4e1fed5610",
+    "runId": "019e6964-9326-7d71-973a-994679b7569e",
+    "label": "Marker 2",
+    "color": "blue",
+    "timestamp": "2026-05-27T12:34:48.794+00:00"
+  },
+  {
+    "id": "eba0975b-a845-45a6-96b0-534bd2b6ba15",
+    "workflowId": "customer-281df1a1-58d5-47b1-8a52-1f4e1fed5610",
+    "runId": "019e6964-9326-7d71-973a-994679b7569e",
+    "label": "Marker 3",
+    "color": "orange",
+    "timestamp": "2026-05-27T12:34:52.447+00:00"
+  },
+  {
+    "id": "27bee927-3a85-4f8e-9ab5-3ede587827bd",
+    "workflowId": "customer-eb807d2b-1fac-44a0-b712-53c201d29ca0",
+    "runId": "019e6975-9a9c-7591-a1ca-005917cdb83f",
+    "label": "Waiting for decision",
+    "color": "purple",
+    "timestamp": "2026-05-27T12:43:15.555+00:00"
   }
 ]
