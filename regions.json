@@ -1,0 +1,11 @@
+[
+  {
+    "id": "f2a0cc10-6422-484a-bbcc-d8d0971568a6",
+    "workflowId": "customer-8b595438-5064-4ef8-bd1f-d68eba8579c7",
+    "runId": "019e68f9-c9e3-71d0-8f9b-cfb401ed42ea",
+    "startEventId": 5,
+    "endEventId": 7,
+    "label": "Verify Failure",
+    "color": "red"
+  }
+]

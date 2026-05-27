@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Temporal Event Viewer</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 1.5rem; }
+        h1 { margin: 0 0 0.25rem; }
+        .sub { color: #888; font-size: 0.85rem; margin-bottom: 1rem; }
+        table { border-collapse: collapse; width: 100%; }
+        th, td { text-align: left; padding: 0.4rem 0.6rem; border-bottom: 1px solid #ddd; font-size: 0.9rem; }
+        th { background: #f4f4f4; }
+        tr.empty td { color: #888; font-style: italic; }
+        tbody tr:not(.empty) { cursor: pointer; }
+        tbody tr:not(.empty):hover { background: #f9f9f9; }
+        .status { font-weight: 600; }
+        .status-Running         { color: #1e6fd9; }
+        .status-Completed       { color: #2a8b3c; }
+        .status-Failed          { color: #c0392b; }
+        .status-Canceled        { color: #d18816; }
+        .status-Terminated      { color: #555; }
+        .status-TimedOut        { color: #8e44ad; }
+        .status-ContinuedAsNew  { color: #117a87; }
+    </style>
+</head>
+<body>
+    <h1>Temporal Event Viewer</h1>
+    <div class="sub" id="poll-status">Loading…</div>
+    <table>
+        <thead>
+            <tr><th>Workflow ID</th><th>Type</th><th>Status</th><th>Start Time</th></tr>
+        </thead>
+        <tbody id="workflows"></tbody>
+    </table>
+    <script>
+        const POLL_MS = 2000;
+        const tbody = document.getElementById('workflows');
+        const pollStatus = document.getElementById('poll-status');
+        const rowsByRunId = new Map();
+        let emptyRow = null;
+
+        function escapeHtml(s) {
+            return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        }
+
+        function renderRow(tr, w) {
+            tr.innerHTML = `
+                <td>${escapeHtml(w.workflowId)}</td>
+                <td>${escapeHtml(w.type)}</td>
+                <td class="status status-${escapeHtml(w.status)}">${escapeHtml(w.status)}</td>
+                <td>${new Date(w.startTime).toLocaleString()}</td>
+            `;
+        }
+
+        function showEmpty(message) {
+            if (!emptyRow) {
+                emptyRow = document.createElement('tr');
+                emptyRow.className = 'empty';
+                emptyRow.innerHTML = `<td colspan="4"></td>`;
+            }
+            emptyRow.firstElementChild.textContent = message;
+            tbody.appendChild(emptyRow);
+        }
+
+        function hideEmpty() {
+            if (emptyRow && emptyRow.parentNode) emptyRow.parentNode.removeChild(emptyRow);
+        }
+
+        async function pollOnce() {
+            let items;
+            try {
+                const res = await fetch('/api/workflows');
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                items = await res.json();
+            } catch (err) {
+                pollStatus.textContent = `Poll failed: ${err.message}. Retrying…`;
+                return;
+            }
+            pollStatus.textContent = `Updated ${new Date().toLocaleTimeString()} · ${items.length} workflow${items.length === 1 ? '' : 's'}`;
+
+            if (items.length === 0) {
+                for (const tr of rowsByRunId.values()) tr.remove();
+                rowsByRunId.clear();
+                showEmpty('No workflows in namespace.');
+                return;
+            }
+            hideEmpty();
+
+            const seen = new Set();
+            for (const w of items) {
+                seen.add(w.runId);
+                let tr = rowsByRunId.get(w.runId);
+                if (!tr) {
+                    tr = document.createElement('tr');
+                    tr.addEventListener('click', () => {
+                        const u = new URL('/workflow.html', location.origin);
+                        u.searchParams.set('wf', w.workflowId);
+                        u.searchParams.set('run', w.runId);
+                        location.href = u.toString();
+                    });
+                    rowsByRunId.set(w.runId, tr);
+                }
+                renderRow(tr, w);
+                tbody.appendChild(tr); // moves to current position, preserving order
+            }
+            for (const [runId, tr] of rowsByRunId) {
+                if (!seen.has(runId)) {
+                    tr.remove();
+                    rowsByRunId.delete(runId);
+                }
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            pollOnce();
+            setInterval(pollOnce, POLL_MS);
+        });
+    </script>
+</body>
+</html>

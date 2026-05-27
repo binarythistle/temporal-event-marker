@@ -1,0 +1,66 @@
+[
+  {
+    "id": "eb03e113-b8a0-4048-9042-0bff971870ff",
+    "workflowId": "customer-3c420d91-2fc5-4801-90be-15a1306cde42",
+    "runId": "019e68e2-d9aa-7d17-ae07-bab6352f692e",
+    "label": "Before deny",
+    "color": "purple",
+    "timestamp": "2026-05-27T10:05:02.735+00:00"
+  },
+  {
+    "id": "b8f4872b-055d-4fef-a7bc-9d96e53e4713",
+    "workflowId": "customer-f2754ae5-c2be-4b52-ad52-0f34ec6e92c6",
+    "runId": "019e68e9-55db-7c11-90c2-c07c69103c24",
+    "label": "Escallation TIme",
+    "color": "green",
+    "timestamp": "2026-05-27T10:09:56.188+00:00"
+  },
+  {
+    "id": "9c0c0dba-63f8-4745-97aa-b257ac1eb028",
+    "workflowId": "customer-679eb4b5-0fd0-4850-846e-f3daf103a29d",
+    "runId": "019e68f4-6c84-7678-8de0-92dfe5196a82",
+    "label": "Before Timer",
+    "color": "green",
+    "timestamp": "2026-05-27T10:23:24.101+00:00"
+  },
+  {
+    "id": "a6c8c107-3a07-4916-8eb3-5380e1bba5ad",
+    "workflowId": "customer-a9df89c8-22ef-4da7-b82a-3ee83ded7072",
+    "runId": "019e6940-7354-7f13-ae39-a45fefd9a4da",
+    "label": "Wait for compliance result",
+    "color": "orange",
+    "timestamp": "2026-05-27T12:00:48.69+00:00"
+  },
+  {
+    "id": "e36d69c9-d531-4bbc-9d2d-964ba65687ed",
+    "workflowId": "customer-e7b6ee39-ce84-4668-9869-2de02fef1f2c",
+    "runId": "019e694f-eb4b-7db7-9363-d19cd885fb4c",
+    "label": "Wait for compliance officer",
+    "color": "red",
+    "timestamp": "2026-05-27T12:01:59.971+00:00"
+  },
+  {
+    "id": "2b88d846-d324-4514-9926-6927e8ed7ce9",
+    "workflowId": "customer-e7b6ee39-ce84-4668-9869-2de02fef1f2c",
+    "runId": "019e694f-eb4b-7db7-9363-d19cd885fb4c",
+    "label": "Pending activity bit shown",
+    "color": "purple",
+    "timestamp": "2026-05-27T12:05:38.993+00:00"
+  },
+  {
+    "id": "26af9fb7-3ad0-4b63-aebc-60a6d5f5fa0b",
+    "workflowId": "customer-15c9c63e-38d5-4515-ae52-71737b817ee4",
+    "runId": "019e6955-5a85-743a-9a50-713a70c7696d",
+    "label": "Waiting for decision",
+    "color": "red",
+    "timestamp": "2026-05-27T12:07:58.541+00:00"
+  },
+  {
+    "id": "863b79ab-7d26-4244-a371-2f7bdb7e8116",
+    "workflowId": "customer-15c9c63e-38d5-4515-ae52-71737b817ee4",
+    "runId": "019e6955-5a85-743a-9a50-713a70c7696d",
+    "label": "wairting for db to recover",
+    "color": "purple",
+    "timestamp": "2026-05-27T12:10:58.917+00:00"
+  }
+]

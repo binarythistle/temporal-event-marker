@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Workflow — Temporal Event Viewer</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; margin: 1.5rem; }
+        h1 { margin: 0 0 0.25rem; font-size: 1.25rem; }
+        a { color: #1e6fd9; text-decoration: none; }
+        a:hover { text-decoration: underline; }
+        .meta { color: #555; font-size: 0.9rem; margin-bottom: 0.5rem; }
+        .meta span { margin-right: 1rem; }
+        .status { font-weight: 600; }
+        .status-Running         { color: #1e6fd9; }
+        .status-Completed       { color: #2a8b3c; }
+        .status-Failed          { color: #c0392b; }
+        .status-Canceled        { color: #d18816; }
+        .status-Terminated      { color: #555; }
+        .status-TimedOut        { color: #8e44ad; }
+        .status-ContinuedAsNew  { color: #117a87; }
+
+        .marker-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #eee;
+            margin-bottom: 0.25rem;
+        }
+        .marker-toolbar input[type=text] {
+            flex: 1;
+            min-width: 12rem;
+            padding: 0.35rem 0.5rem;
+            font-size: 0.9rem;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        .marker-toolbar button.add {
+            padding: 0.35rem 0.75rem;
+            font-size: 0.9rem;
+            cursor: pointer;
+            border: 1px solid #1e6fd9;
+            background: #1e6fd9;
+            color: white;
+            border-radius: 4px;
+        }
+        .marker-toolbar button.add:hover { background: #1758b0; }
+
+        .region-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid #eee;
+            margin-bottom: 0.25rem;
+        }
+        .region-toolbar input[type=text] {
+            flex: 0 0 14rem;
+            padding: 0.35rem 0.5rem;
+            font-size: 0.9rem;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        .region-toolbar .region-status {
+            font-size: 0.85rem;
+            color: #777;
+            flex: 1;
+        }
+
+        .color-picker { display: flex; gap: 0.3rem; }
+        .swatch {
+            width: 22px; height: 22px;
+            border-radius: 50%;
+            border: 2px solid transparent;
+            cursor: pointer;
+            padding: 0;
+        }
+        .swatch.selected { border-color: #333; }
+        .swatch-red    { background: #d9534f; }
+        .swatch-blue   { background: #1e6fd9; }
+        .swatch-green  { background: #2a8b3c; }
+        .swatch-orange { background: #d18816; }
+        .swatch-purple { background: #8e44ad; }
+
+        .toolbar {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin: 0.25rem 0 0.75rem;
+            font-size: 0.9rem;
+            color: #555;
+        }
+        .toolbar input[type=search] {
+            flex: 1;
+            max-width: 24rem;
+            padding: 0.3rem 0.5rem;
+            font-size: 0.9rem;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        .toolbar label { cursor: pointer; user-select: none; white-space: nowrap; }
+
+        body.hide-task-events .event-row.task-event,
+        body.hide-task-events .event-raw.task-event { display: none; }
+
+        .event-row.filtered-out,
+        .event-raw.filtered-out { display: none !important; }
+
+        .event-row.attempt-ok    { box-shadow: inset 3px 0 0 #2a8b3c; }
+        .event-row.attempt-retry { box-shadow: inset 3px 0 0 #d18816; }
+
+        .event-row.region-pending {
+            outline: 2px dashed #555;
+            outline-offset: -2px;
+        }
+
+        .region-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.45rem 0.75rem;
+            border-bottom: 1px solid #eee;
+            color: white;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+        .region-header .region-label { flex: 1; }
+        .region-header .region-range { opacity: 0.85; font-weight: 400; font-variant-numeric: tabular-nums; }
+        .region-header .region-delete {
+            background: transparent;
+            border: 0;
+            color: white;
+            opacity: 0.65;
+            cursor: pointer;
+            font-size: 1.1rem;
+            line-height: 1;
+            padding: 0 0.25rem;
+        }
+        .region-header .region-delete:hover { opacity: 1; }
+        .region-header .region-delete:disabled { opacity: 0.3; cursor: default; }
+        .region-footer { height: 3px; border-bottom: 1px solid #eee; }
+
+        .events { border-top: 1px solid #ddd; }
+        .event-row {
+            display: grid;
+            grid-template-columns: 4ch 12ch 22ch 1fr;
+            gap: 0.75rem;
+            padding: 0.35rem 0.6rem;
+            border-bottom: 1px solid #eee;
+            font-size: 0.9rem;
+            cursor: pointer;
+            align-items: baseline;
+        }
+        .event-row:hover { background: #f9f9f9; }
+        .event-row .id { color: #888; text-align: right; font-variant-numeric: tabular-nums; }
+        .event-row .time { color: #555; font-variant-numeric: tabular-nums; }
+        .event-row .type { font-weight: 500; }
+        .event-row .summary { color: #666; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .event-raw {
+            display: none;
+            background: #fafafa;
+            border-bottom: 1px solid #eee;
+            padding: 0.5rem 1rem;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: 0.8rem;
+            white-space: pre-wrap;
+            word-break: break-word;
+            margin: 0;
+        }
+        .event-raw.open { display: block; }
+
+        .marker-row {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.45rem 0.75rem;
+            border-bottom: 1px solid #eee;
+            color: white;
+            font-size: 0.9rem;
+            font-weight: 600;
+        }
+        .marker-row .marker-time { font-weight: 400; opacity: 0.85; font-variant-numeric: tabular-nums; }
+        .marker-row .marker-label { flex: 1; }
+        .marker-row .marker-delete {
+            background: transparent;
+            border: 0;
+            color: white;
+            opacity: 0.65;
+            cursor: pointer;
+            font-size: 1.1rem;
+            line-height: 1;
+            padding: 0 0.25rem;
+        }
+        .marker-row .marker-delete:hover { opacity: 1; }
+        .marker-row .marker-delete:disabled { opacity: 0.3; cursor: default; }
+
+        .placeholder { color: #888; font-style: italic; padding: 1rem 0; }
+    </style>
+</head>
+<body>
+    <p><a href="/">&larr; Workflows</a></p>
+    <h1 id="wf-id">Loading…</h1>
+    <div class="meta">
+        <span>Run ID: <code id="run-id">—</code></span>
+        <span>Status: <span id="wf-status" class="status">—</span></span>
+        <span id="poll-status" style="color:#888;">—</span>
+    </div>
+    <div class="marker-toolbar">
+        <input type="text" id="marker-label" placeholder="Marker label (Enter to add)" autocomplete="off">
+        <div class="color-picker" id="color-picker">
+            <button class="swatch swatch-red selected"   data-color="red"    title="Red"></button>
+            <button class="swatch swatch-blue"           data-color="blue"   title="Blue"></button>
+            <button class="swatch swatch-green"          data-color="green"  title="Green"></button>
+            <button class="swatch swatch-orange"         data-color="orange" title="Orange"></button>
+            <button class="swatch swatch-purple"         data-color="purple" title="Purple"></button>
+        </div>
+        <button class="add" id="add-marker-btn">Add marker</button>
+    </div>
+    <div class="region-toolbar">
+        <input type="text" id="region-label" placeholder="Region label" autocomplete="off">
+        <div class="color-picker" id="region-color-picker">
+            <button class="swatch swatch-red selected"   data-color="red"    title="Red"></button>
+            <button class="swatch swatch-blue"           data-color="blue"   title="Blue"></button>
+            <button class="swatch swatch-green"          data-color="green"  title="Green"></button>
+            <button class="swatch swatch-orange"         data-color="orange" title="Orange"></button>
+            <button class="swatch swatch-purple"         data-color="purple" title="Purple"></button>
+        </div>
+        <span class="region-status" id="region-status">Shift+click two events to mark a region with the above</span>
+    </div>
+    <div class="toolbar">
+        <input type="search" id="event-search" placeholder="Filter events by type or name…" autocomplete="off">
+        <label><input type="checkbox" id="show-task-events"> Show workflow task events</label>
+    </div>
+    <div class="events" id="events">
+        <div class="placeholder">Fetching events…</div>
+    </div>
+
+    <script>
+        const POLL_MS = 2000;
+        const COLOR_HEX = {
+            red: '#d9534f', blue: '#1e6fd9', green: '#2a8b3c',
+            orange: '#d18816', purple: '#8e44ad',
+        };
+
+        const params = new URL(location.href).searchParams;
+        const workflowId = params.get('wf');
+        const runId = params.get('run');
+
+        const wfIdEl = document.getElementById('wf-id');
+        const runIdEl = document.getElementById('run-id');
+        const wfStatusEl = document.getElementById('wf-status');
+        const pollStatusEl = document.getElementById('poll-status');
+        const eventsEl = document.getElementById('events');
+        const labelEl = document.getElementById('marker-label');
+        const addBtnEl = document.getElementById('add-marker-btn');
+        const colorPickerEl = document.getElementById('color-picker');
+
+        let events = [];
+        let markers = [];
+        let regions = [];
+        const expandedEventIds = new Set();
+        let currentColor = 'red';
+        let currentRegionColor = 'red';
+        let markerCounter = 0;
+        let eventFilter = '';
+        let pendingStartEventId = null;
+        let pendingEndEventId = null;
+        let pollHandle = null;
+        let stopped = false;
+
+        function matchesFilter(eventType, summary) {
+            if (!eventFilter) return true;
+            return (eventType + ' ' + (summary || '')).toLowerCase().includes(eventFilter);
+        }
+
+        function escapeHtml(s) {
+            return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        }
+
+        function formatTime(iso) {
+            const d = new Date(iso);
+            const hh = String(d.getHours()).padStart(2, '0');
+            const mm = String(d.getMinutes()).padStart(2, '0');
+            const ss = String(d.getSeconds()).padStart(2, '0');
+            const ms = String(d.getMilliseconds()).padStart(3, '0');
+            return `${hh}:${mm}:${ss}.${ms}`;
+        }
+
+        function isTaskEvent(eventType) {
+            return eventType.startsWith('WorkflowTask');
+        }
+
+        function b64ToUtf8(b64) {
+            const bin = atob(b64);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            return new TextDecoder('utf-8').decode(bytes);
+        }
+
+        function decodePayload(p) {
+            if (!p || typeof p !== 'object') return p;
+            const encB64 = p.metadata && p.metadata.encoding;
+            if (typeof encB64 !== 'string') return p;
+            let encoding;
+            try { encoding = b64ToUtf8(encB64); } catch { return p; }
+
+            if (encoding === 'binary/null') return null;
+            if (encoding === 'json/plain') {
+                if (!p.data) return null;
+                try { return JSON.parse(b64ToUtf8(p.data)); }
+                catch { return { __encoding: encoding, raw: p.data }; }
+            }
+            if (encoding === 'binary/plain') {
+                if (!p.data) return '';
+                try { return b64ToUtf8(p.data); }
+                catch { return { __encoding: encoding, raw: p.data }; }
+            }
+            return { __encoding: encoding, raw: p.data ?? null };
+        }
+
+        function isPayloadShape(obj) {
+            if (!obj || typeof obj !== 'object') return false;
+            const keys = Object.keys(obj);
+            if (!keys.every(k => k === 'metadata' || k === 'data')) return false;
+            return obj.metadata && typeof obj.metadata === 'object'
+                && typeof obj.metadata.encoding === 'string';
+        }
+
+        function transformPayloads(obj) {
+            if (Array.isArray(obj)) return obj.map(transformPayloads);
+            if (obj && typeof obj === 'object') {
+                if (Array.isArray(obj.payloads) && Object.keys(obj).length === 1) {
+                    const decoded = obj.payloads.map(decodePayload).map(transformPayloads);
+                    if (decoded.length === 0) return null;
+                    if (decoded.length === 1) return decoded[0];
+                    return decoded;
+                }
+                if (isPayloadShape(obj)) {
+                    return transformPayloads(decodePayload(obj));
+                }
+                const out = {};
+                for (const [k, v] of Object.entries(obj)) out[k] = transformPayloads(v);
+                return out;
+            }
+            return obj;
+        }
+
+        function prettyEventJson(rawJson) {
+            try {
+                const obj = JSON.parse(rawJson);
+                return JSON.stringify(transformPayloads(obj), null, 2);
+            } catch {
+                return rawJson;
+            }
+        }
+
+        function makeEventNodes(ev) {
+            const taskClass = isTaskEvent(ev.eventType) ? ' task-event' : '';
+            const filterClass = matchesFilter(ev.eventType, ev.summary) ? '' : ' filtered-out';
+            const attemptClass = typeof ev.attempt === 'number'
+                ? (ev.attempt > 1 ? ' attempt-retry' : ' attempt-ok')
+                : '';
+            const pendingClass = (ev.eventId === pendingStartEventId || ev.eventId === pendingEndEventId)
+                ? ' region-pending' : '';
+            const row = document.createElement('div');
+            row.className = `event-row${taskClass}${filterClass}${attemptClass}${pendingClass}`;
+            row.dataset.eventType = ev.eventType;
+            row.dataset.summary = ev.summary || '';
+            row.dataset.eventId = ev.eventId;
+            row.innerHTML = `
+                <span class="id">${ev.eventId}</span>
+                <span class="time">${formatTime(ev.eventTime)}</span>
+                <span class="type">${escapeHtml(ev.eventType)}</span>
+                <span class="summary">${escapeHtml(ev.summary || '')}</span>
+            `;
+            const raw = document.createElement('pre');
+            raw.className = `event-raw${taskClass}${filterClass}`;
+            raw.textContent = prettyEventJson(ev.rawJson);
+            if (expandedEventIds.has(ev.eventId)) raw.classList.add('open');
+            row.addEventListener('click', (e) => {
+                if (e.shiftKey) {
+                    onShiftClickEvent(ev.eventId);
+                    return;
+                }
+                const open = raw.classList.toggle('open');
+                if (open) expandedEventIds.add(ev.eventId);
+                else expandedEventIds.delete(ev.eventId);
+            });
+            return [row, raw];
+        }
+
+        function applyFilterToExistingRows() {
+            for (const row of eventsEl.querySelectorAll('.event-row')) {
+                const ok = matchesFilter(row.dataset.eventType || '', row.dataset.summary || '');
+                row.classList.toggle('filtered-out', !ok);
+                const raw = row.nextElementSibling;
+                if (raw && raw.classList.contains('event-raw')) {
+                    raw.classList.toggle('filtered-out', !ok);
+                }
+            }
+        }
+
+        function colorToRgba(name, alpha) {
+            const hex = COLOR_HEX[name] || '#888888';
+            const r = parseInt(hex.slice(1, 3), 16);
+            const g = parseInt(hex.slice(3, 5), 16);
+            const b = parseInt(hex.slice(5, 7), 16);
+            return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+        }
+
+        function makeRegionHeader(r) {
+            const div = document.createElement('div');
+            div.className = 'region-header';
+            div.style.background = COLOR_HEX[r.color] || '#888';
+            div.innerHTML = `
+                <span class="region-label">${escapeHtml(r.label)}</span>
+                <span class="region-range">events ${r.startEventId}–${r.endEventId}</span>
+                <button class="region-delete" title="Delete region">&times;</button>
+            `;
+            const btn = div.querySelector('.region-delete');
+            btn.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                btn.disabled = true;
+                try {
+                    const res = await fetch(`/api/regions/${encodeURIComponent(r.id)}`, { method: 'DELETE' });
+                    if (!res.ok && res.status !== 404) throw new Error(`HTTP ${res.status}`);
+                    regions = regions.filter(x => x.id !== r.id);
+                    render();
+                } catch (err) {
+                    alert(`Delete region failed: ${err.message}`);
+                    btn.disabled = false;
+                }
+            });
+            return div;
+        }
+
+        function makeRegionFooter(r) {
+            const div = document.createElement('div');
+            div.className = 'region-footer';
+            div.style.background = COLOR_HEX[r.color] || '#888';
+            return div;
+        }
+
+        function makeMarkerNode(m) {
+            const div = document.createElement('div');
+            div.className = 'marker-row';
+            div.style.background = COLOR_HEX[m.color] ?? '#888';
+            div.innerHTML = `
+                <span class="marker-time">${formatTime(m.timestamp)}</span>
+                <span class="marker-label">${escapeHtml(m.label)}</span>
+                <button class="marker-delete" title="Delete marker">&times;</button>
+            `;
+            const btn = div.querySelector('.marker-delete');
+            btn.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                btn.disabled = true;
+                try {
+                    const res = await fetch(`/api/markers/${encodeURIComponent(m.id)}`, { method: 'DELETE' });
+                    if (!res.ok && res.status !== 404) throw new Error(`HTTP ${res.status}`);
+                    markers = markers.filter(x => x.id !== m.id);
+                    render();
+                } catch (err) {
+                    alert(`Delete marker failed: ${err.message}`);
+                    btn.disabled = false;
+                }
+            });
+            return div;
+        }
+
+        function render() {
+            const scrollTop = window.scrollY;
+            eventsEl.innerHTML = '';
+
+            const items = [];
+            for (const ev of events) items.push({ ts: ev.eventTime, kind: 'event', data: ev });
+            for (const m of markers) items.push({ ts: m.timestamp, kind: 'marker', data: m });
+            items.sort((a, b) => new Date(a.ts) - new Date(b.ts));
+
+            if (items.length === 0) {
+                const ph = document.createElement('div');
+                ph.className = 'placeholder';
+                ph.textContent = 'No events yet.';
+                eventsEl.appendChild(ph);
+                return;
+            }
+
+            const regionsByStartId = new Map();
+            const regionsByEndId = new Map();
+            for (const r of regions) {
+                (regionsByStartId.get(r.startEventId) ?? regionsByStartId.set(r.startEventId, []).get(r.startEventId)).push(r);
+                (regionsByEndId.get(r.endEventId) ?? regionsByEndId.set(r.endEventId, []).get(r.endEventId)).push(r);
+            }
+
+            for (const item of items) {
+                if (item.kind === 'event') {
+                    const evId = item.data.eventId;
+                    for (const r of regionsByStartId.get(evId) ?? []) {
+                        eventsEl.appendChild(makeRegionHeader(r));
+                    }
+                    const [row, raw] = makeEventNodes(item.data);
+                    const containing = regions.filter(r => r.startEventId <= evId && r.endEventId >= evId);
+                    if (containing.length > 0) {
+                        row.style.background = containing
+                            .map(r => `linear-gradient(${colorToRgba(r.color, 0.12)}, ${colorToRgba(r.color, 0.12)})`)
+                            .join(', ');
+                    }
+                    eventsEl.appendChild(row);
+                    eventsEl.appendChild(raw);
+                    for (const r of regionsByEndId.get(evId) ?? []) {
+                        eventsEl.appendChild(makeRegionFooter(r));
+                    }
+                } else {
+                    eventsEl.appendChild(makeMarkerNode(item.data));
+                }
+            }
+
+            window.scrollTo(0, scrollTop);
+        }
+
+        function stopPolling(reason) {
+            if (pollHandle) clearInterval(pollHandle);
+            pollHandle = null;
+            stopped = true;
+            pollStatusEl.textContent = reason;
+        }
+
+        async function pollOnce() {
+            let eventsData, markersData, regionsData;
+            try {
+                const [evRes, mkRes, rgRes] = await Promise.all([
+                    fetch(`/api/workflows/${encodeURIComponent(workflowId)}/${encodeURIComponent(runId)}/events`),
+                    fetch(`/api/markers?workflowId=${encodeURIComponent(workflowId)}&runId=${encodeURIComponent(runId)}`),
+                    fetch(`/api/regions?workflowId=${encodeURIComponent(workflowId)}&runId=${encodeURIComponent(runId)}`),
+                ]);
+                if (!evRes.ok) throw new Error(`events HTTP ${evRes.status}`);
+                if (!mkRes.ok) throw new Error(`markers HTTP ${mkRes.status}`);
+                if (!rgRes.ok) throw new Error(`regions HTTP ${rgRes.status}`);
+                eventsData = await evRes.json();
+                markersData = await mkRes.json();
+                regionsData = await rgRes.json();
+            } catch (err) {
+                pollStatusEl.textContent = `Poll failed: ${err.message}`;
+                return;
+            }
+
+            wfStatusEl.textContent = eventsData.status;
+            wfStatusEl.className = `status status-${eventsData.status}`;
+
+            events = eventsData.events ?? [];
+            markers = markersData ?? [];
+            regions = regionsData ?? [];
+            render();
+
+            const counts = `${events.length} event${events.length === 1 ? '' : 's'} · ${markers.length} marker${markers.length === 1 ? '' : 's'} · ${regions.length} region${regions.length === 1 ? '' : 's'}`;
+            if (eventsData.isClosed) {
+                stopPolling(`Closed · ${counts}`);
+            } else {
+                pollStatusEl.textContent = `Updated ${new Date().toLocaleTimeString()} · ${counts}`;
+            }
+        }
+
+        async function addMarker() {
+            if (!workflowId || !runId) return;
+            markerCounter++;
+            const label = labelEl.value.trim() || `Marker ${markerCounter}`;
+            const body = { workflowId, runId, label, color: currentColor, timestamp: new Date().toISOString() };
+            addBtnEl.disabled = true;
+            try {
+                const res = await fetch('/api/markers', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body),
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const marker = await res.json();
+                markers.push(marker);
+                render();
+                labelEl.value = '';
+                labelEl.focus();
+            } catch (err) {
+                alert(`Add marker failed: ${err.message}`);
+                markerCounter--;
+            } finally {
+                addBtnEl.disabled = false;
+            }
+        }
+
+        function selectColor(color) {
+            currentColor = color;
+            for (const btn of colorPickerEl.querySelectorAll('.swatch')) {
+                btn.classList.toggle('selected', btn.dataset.color === color);
+            }
+        }
+
+        function selectRegionColor(color, pickerEl) {
+            currentRegionColor = color;
+            for (const btn of pickerEl.querySelectorAll('.swatch')) {
+                btn.classList.toggle('selected', btn.dataset.color === color);
+            }
+        }
+
+        function updateRegionStatus() {
+            const el = document.getElementById('region-status');
+            if (pendingStartEventId === null) {
+                el.textContent = 'Shift+click two events to mark a region with the above';
+            } else if (pendingEndEventId === null) {
+                el.textContent = `Start: event ${pendingStartEventId} — shift+click end, or Esc to cancel`;
+            } else {
+                const lo = Math.min(pendingStartEventId, pendingEndEventId);
+                const hi = Math.max(pendingStartEventId, pendingEndEventId);
+                el.textContent = `Selected events ${lo}–${hi} · save coming in next slice`;
+            }
+        }
+
+        function applyPendingHighlight() {
+            for (const row of eventsEl.querySelectorAll('.event-row')) {
+                const id = Number(row.dataset.eventId);
+                const isPending = id === pendingStartEventId || id === pendingEndEventId;
+                row.classList.toggle('region-pending', isPending);
+            }
+        }
+
+        function clearPendingSelection() {
+            pendingStartEventId = null;
+            pendingEndEventId = null;
+            updateRegionStatus();
+            applyPendingHighlight();
+        }
+
+        function onShiftClickEvent(eventId) {
+            if (pendingStartEventId === null) {
+                pendingStartEventId = eventId;
+                pendingEndEventId = null;
+                updateRegionStatus();
+                applyPendingHighlight();
+            } else if (pendingEndEventId === null) {
+                pendingEndEventId = eventId;
+                updateRegionStatus();
+                applyPendingHighlight();
+                saveRegion();
+            } else {
+                pendingStartEventId = eventId;
+                pendingEndEventId = null;
+                updateRegionStatus();
+                applyPendingHighlight();
+            }
+        }
+
+        async function saveRegion() {
+            if (!workflowId || !runId) return;
+            const labelEl = document.getElementById('region-label');
+            const label = labelEl.value.trim() || `Region ${regions.length + 1}`;
+            const body = {
+                workflowId, runId,
+                startEventId: pendingStartEventId,
+                endEventId: pendingEndEventId,
+                label,
+                color: currentRegionColor,
+            };
+            try {
+                const res = await fetch('/api/regions', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body),
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const region = await res.json();
+                regions.push(region);
+                labelEl.value = '';
+            } catch (err) {
+                alert(`Save region failed: ${err.message}`);
+            } finally {
+                clearPendingSelection();
+                render();
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            wfIdEl.textContent = workflowId ?? '(missing workflow id)';
+            runIdEl.textContent = runId ?? '—';
+
+            const showTaskEventsEl = document.getElementById('show-task-events');
+            document.body.classList.toggle('hide-task-events', !showTaskEventsEl.checked);
+            showTaskEventsEl.addEventListener('change', () => {
+                document.body.classList.toggle('hide-task-events', !showTaskEventsEl.checked);
+            });
+
+            colorPickerEl.addEventListener('click', (e) => {
+                const btn = e.target.closest('.swatch');
+                if (btn) selectColor(btn.dataset.color);
+            });
+            addBtnEl.addEventListener('click', addMarker);
+            labelEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') addMarker(); });
+
+            const regionColorPickerEl = document.getElementById('region-color-picker');
+            regionColorPickerEl.addEventListener('click', (e) => {
+                const btn = e.target.closest('.swatch');
+                if (btn) selectRegionColor(btn.dataset.color, regionColorPickerEl);
+            });
+
+            // Prevent shift+click from selecting text in event rows
+            eventsEl.addEventListener('mousedown', (e) => {
+                if (e.shiftKey && e.target.closest('.event-row')) e.preventDefault();
+            });
+
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && (pendingStartEventId !== null || pendingEndEventId !== null)) {
+                    clearPendingSelection();
+                }
+            });
+
+            const searchEl = document.getElementById('event-search');
+            searchEl.addEventListener('input', () => {
+                eventFilter = searchEl.value.toLowerCase().trim();
+                applyFilterToExistingRows();
+            });
+
+            if (!workflowId || !runId) {
+                eventsEl.innerHTML = '<div class="placeholder">Missing wf and/or run query parameters.</div>';
+                pollStatusEl.textContent = '';
+                return;
+            }
+            pollOnce();
+            pollHandle = setInterval(() => { if (!stopped) pollOnce(); }, POLL_MS);
+        });
+    </script>
+</body>
+</html>
