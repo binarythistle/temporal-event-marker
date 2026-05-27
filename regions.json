@@ -25,5 +25,14 @@
     "endEventId": 30,
     "label": "Notify in slack",
     "color": "orange"
+  },
+  {
+    "id": "572b67d8-8040-45ec-b4d7-aebfc4e02aa1",
+    "workflowId": "customer-b28142fc-71f3-40d0-b791-74dab76aa50b",
+    "runId": "019e697f-3bdb-7284-bae0-945b0a1ec747",
+    "startEventId": 17,
+    "endEventId": 19,
+    "label": "Sends message to Slack",
+    "color": "green"
   }
 ]

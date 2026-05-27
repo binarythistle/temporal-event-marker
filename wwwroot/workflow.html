@@ -28,12 +28,16 @@
             margin-bottom: 0.25rem;
         }
         .marker-toolbar input[type=text] {
-            flex: 1;
-            min-width: 12rem;
+            flex: 0 0 14rem;
             padding: 0.35rem 0.5rem;
             font-size: 0.9rem;
             border: 1px solid #ccc;
             border-radius: 4px;
+        }
+        .input-icon {
+            flex: 0 0 auto;
+            font-size: 1.1em;
+            line-height: 1;
         }
         .marker-toolbar button.add {
             padding: 0.35rem 0.75rem;
@@ -91,9 +95,8 @@
             color: #555;
         }
         .toolbar input[type=search] {
-            flex: 1;
-            max-width: 24rem;
-            padding: 0.3rem 0.5rem;
+            flex: 0 0 14rem;
+            padding: 0.35rem 0.5rem;
             font-size: 0.9rem;
             border: 1px solid #ccc;
             border-radius: 4px;
@@ -247,6 +250,7 @@
         <span id="poll-status" style="color:#888;">—</span>
     </div>
     <div class="marker-toolbar">
+        <span class="input-icon" title="Marker">📍</span>
         <input type="text" id="marker-label" placeholder="Marker label (Enter to add)" autocomplete="off">
         <div class="color-picker" id="color-picker">
             <button class="swatch swatch-red selected"   data-color="red"    title="Red"></button>
@@ -258,6 +262,7 @@
         <button class="add" id="add-marker-btn">Add marker</button>
     </div>
     <div class="region-toolbar">
+        <span class="input-icon" title="Region">🎬</span>
         <input type="text" id="region-label" placeholder="Region label" autocomplete="off">
         <div class="color-picker" id="region-color-picker">
             <button class="swatch swatch-red selected"   data-color="red"    title="Red"></button>
@@ -269,6 +274,7 @@
         <span class="region-status" id="region-status">Shift+click two events to mark a region with the above</span>
     </div>
     <div class="toolbar">
+        <span class="input-icon" title="Filter">🔍</span>
         <input type="search" id="event-search" placeholder="Filter events by type or name…" autocomplete="off">
         <label><input type="checkbox" id="show-task-events"> Show workflow task events</label>
     </div>

@@ -94,5 +94,13 @@
     "label": "Waiting for decision",
     "color": "purple",
     "timestamp": "2026-05-27T12:43:15.555+00:00"
+  },
+  {
+    "id": "8168e589-cd44-4989-a5ff-c28027db14ca",
+    "workflowId": "customer-b28142fc-71f3-40d0-b791-74dab76aa50b",
+    "runId": "019e697f-3bdb-7284-bae0-945b0a1ec747",
+    "label": "Waiting for compliance officer",
+    "color": "orange",
+    "timestamp": "2026-05-27T12:56:26.626+00:00"
   }
 ]
