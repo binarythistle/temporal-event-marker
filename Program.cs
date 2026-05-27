@@ -62,22 +62,32 @@ app.MapGet("/api/workflows", async (ITemporalClient client) =>
 app.MapGet("/api/workflows/{workflowId}/{runId}/events", async (
     string workflowId, string runId, ITemporalClient client) =>
 {
-    var handle = client.GetWorkflowHandle(workflowId, runId);
-    var description = await handle.DescribeAsync();
+    var executionRef = new Temporalio.Api.Common.V1.WorkflowExecution { WorkflowId = workflowId, RunId = runId };
+    var describe = await client.WorkflowService.DescribeWorkflowExecutionAsync(new DescribeWorkflowExecutionRequest
+    {
+        Namespace = temporalNamespace,
+        Execution = executionRef,
+    });
 
     var events = new List<EventDto>();
+    var activityIdToScheduledEventId = new Dictionary<string, long>();
     ByteString pageToken = ByteString.Empty;
     do
     {
         var resp = await client.WorkflowService.GetWorkflowExecutionHistoryAsync(new GetWorkflowExecutionHistoryRequest
         {
             Namespace = temporalNamespace,
-            Execution = new Temporalio.Api.Common.V1.WorkflowExecution { WorkflowId = workflowId, RunId = runId },
+            Execution = executionRef,
             MaximumPageSize = 1000,
             NextPageToken = pageToken,
         });
         foreach (var ev in resp.History.Events)
         {
+            if (ev.EventType == EventType.ActivityTaskScheduled)
+            {
+                var actId = ev.ActivityTaskScheduledEventAttributes?.ActivityId;
+                if (!string.IsNullOrEmpty(actId)) activityIdToScheduledEventId[actId] = ev.EventId;
+            }
             events.Add(new EventDto(
                 ev.EventId,
                 ev.EventTime.ToDateTime(),
@@ -89,9 +99,25 @@ app.MapGet("/api/workflows/{workflowId}/{runId}/events", async (
         pageToken = resp.NextPageToken;
     } while (!pageToken.IsEmpty);
 
-    var status = description.Status.ToString();
-    var isClosed = description.Status != WorkflowExecutionStatus.Running;
-    return new EventsResponse(workflowId, runId, status, isClosed, events);
+    var pendingActivities = new List<PendingActivityDto>();
+    foreach (var pa in describe.PendingActivities)
+    {
+        long? scheduledEventId = activityIdToScheduledEventId.TryGetValue(pa.ActivityId, out var id) ? id : null;
+        pendingActivities.Add(new PendingActivityDto(
+            pa.ActivityId,
+            pa.ActivityType?.Name ?? "",
+            scheduledEventId,
+            pa.State.ToString(),
+            pa.Attempt,
+            pa.MaximumAttempts,
+            pa.NextAttemptScheduleTime?.ToDateTime(),
+            pa.LastFailure?.Message));
+    }
+
+    var statusEnum = describe.WorkflowExecutionInfo?.Status ?? WorkflowExecutionStatus.Unspecified;
+    var status = statusEnum.ToString();
+    var isClosed = statusEnum != WorkflowExecutionStatus.Running;
+    return new EventsResponse(workflowId, runId, status, isClosed, events, pendingActivities);
 });
 
 app.MapGet("/api/markers", (string workflowId, string runId, MarkerStore store) =>
@@ -140,6 +166,15 @@ app.Run();
 
 record WorkflowListItem(string WorkflowId, string RunId, string Type, string Status, DateTime StartTime);
 record EventDto(long EventId, DateTime EventTime, string EventType, string Summary, int? Attempt, string RawJson);
-record EventsResponse(string WorkflowId, string RunId, string Status, bool IsClosed, List<EventDto> Events);
+record EventsResponse(string WorkflowId, string RunId, string Status, bool IsClosed, List<EventDto> Events, List<PendingActivityDto> PendingActivities);
+record PendingActivityDto(
+    string ActivityId,
+    string ActivityType,
+    long? ScheduledEventId,
+    string State,
+    int Attempt,
+    int MaximumAttempts,
+    DateTime? NextAttemptScheduleTime,
+    string? LastFailure);
 record CreateMarkerRequest(string WorkflowId, string RunId, string Label, string Color, DateTimeOffset Timestamp);
 record CreateRegionRequest(string WorkflowId, string RunId, long StartEventId, long EndEventId, string Label, string Color);
