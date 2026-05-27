@@ -34,5 +34,41 @@
     "endEventId": 19,
     "label": "Sends message to Slack",
     "color": "green"
+  },
+  {
+    "id": "8e515c54-6f09-4f04-9388-df007dad1890",
+    "workflowId": "customer-b4a233e8-8da0-41d5-8cf0-799939364422",
+    "runId": "019e69a2-41d4-751c-b54a-b844d7a44bab",
+    "startEventId": 5,
+    "endEventId": 7,
+    "label": "Call external service",
+    "color": "purple"
+  },
+  {
+    "id": "489c9354-5a87-4cf4-b6ae-88588f6468f2",
+    "workflowId": "customer-b4a233e8-8da0-41d5-8cf0-799939364422",
+    "runId": "019e69a2-41d4-751c-b54a-b844d7a44bab",
+    "startEventId": 11,
+    "endEventId": 13,
+    "label": "Calling the DB",
+    "color": "green"
+  },
+  {
+    "id": "61e35288-2351-4628-bb1b-075c573cf305",
+    "workflowId": "customer-d5dce0c2-eea1-4ef3-9553-9bc7a6dd11de",
+    "runId": "019e69ca-5669-788b-bcba-268884bc8eab",
+    "startEventId": 11,
+    "endEventId": 13,
+    "label": "Anti Pattern?",
+    "color": "purple"
+  },
+  {
+    "id": "5f2d0a0a-df03-4d4f-b3e3-548590fae570",
+    "workflowId": "customer-dfc253bd-c7f7-4095-bd7b-c643173c49d4",
+    "runId": "019e69cc-f564-7432-a958-2a3d9289457b",
+    "startEventId": 39,
+    "endEventId": 41,
+    "label": "Send to slack",
+    "color": "blue"
   }
 ]

@@ -102,5 +102,37 @@
     "label": "Waiting for compliance officer",
     "color": "orange",
     "timestamp": "2026-05-27T12:56:26.626+00:00"
+  },
+  {
+    "id": "595572f3-9907-4a73-85fc-d4233bfb57f5",
+    "workflowId": "customer-d5dce0c2-eea1-4ef3-9553-9bc7a6dd11de",
+    "runId": "019e69ca-5669-788b-bcba-268884bc8eab",
+    "label": "Kill worker",
+    "color": "red",
+    "timestamp": "2026-05-27T14:15:48.45+00:00"
+  },
+  {
+    "id": "f1618cd9-48ef-4ec1-82ea-5e02e2d8a16a",
+    "workflowId": "customer-d5dce0c2-eea1-4ef3-9553-9bc7a6dd11de",
+    "runId": "019e69ca-5669-788b-bcba-268884bc8eab",
+    "label": "KIll DB",
+    "color": "purple",
+    "timestamp": "2026-05-27T14:17:01.257+00:00"
+  },
+  {
+    "id": "16fdd6be-0169-45a5-8cc1-9aff238cbf98",
+    "workflowId": "customer-dfc253bd-c7f7-4095-bd7b-c643173c49d4",
+    "runId": "019e69cc-f564-7432-a958-2a3d9289457b",
+    "label": "KIll worker",
+    "color": "red",
+    "timestamp": "2026-05-27T14:18:38.845+00:00"
+  },
+  {
+    "id": "8f906397-4ee5-4e0f-86b2-4b4121c1a6e1",
+    "workflowId": "customer-dfc253bd-c7f7-4095-bd7b-c643173c49d4",
+    "runId": "019e69cc-f564-7432-a958-2a3d9289457b",
+    "label": "Take down DB",
+    "color": "purple",
+    "timestamp": "2026-05-27T14:19:41.435+00:00"
   }
 ]

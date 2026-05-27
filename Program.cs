@@ -71,6 +71,8 @@ app.MapGet("/api/workflows/{workflowId}/{runId}/events", async (
 
     var events = new List<EventDto>();
     var activityIdToScheduledEventId = new Dictionary<string, long>();
+    string? sdkName = null;
+    string? sdkVersion = null;
     ByteString pageToken = ByteString.Empty;
     do
     {
@@ -87,6 +89,15 @@ app.MapGet("/api/workflows/{workflowId}/{runId}/events", async (
             {
                 var actId = ev.ActivityTaskScheduledEventAttributes?.ActivityId;
                 if (!string.IsNullOrEmpty(actId)) activityIdToScheduledEventId[actId] = ev.EventId;
+            }
+            if (sdkName is null && ev.EventType == EventType.WorkflowTaskCompleted)
+            {
+                var meta = ev.WorkflowTaskCompletedEventAttributes?.SdkMetadata;
+                if (!string.IsNullOrEmpty(meta?.SdkName))
+                {
+                    sdkName = meta.SdkName;
+                    sdkVersion = meta.SdkVersion;
+                }
             }
             events.Add(new EventDto(
                 ev.EventId,
@@ -117,7 +128,7 @@ app.MapGet("/api/workflows/{workflowId}/{runId}/events", async (
     var statusEnum = describe.WorkflowExecutionInfo?.Status ?? WorkflowExecutionStatus.Unspecified;
     var status = statusEnum.ToString();
     var isClosed = statusEnum != WorkflowExecutionStatus.Running;
-    return new EventsResponse(workflowId, runId, status, isClosed, events, pendingActivities);
+    return new EventsResponse(workflowId, runId, status, isClosed, events, pendingActivities, sdkName, sdkVersion);
 });
 
 app.MapGet("/api/markers", (string workflowId, string runId, MarkerStore store) =>
@@ -166,7 +177,7 @@ app.Run();
 
 record WorkflowListItem(string WorkflowId, string RunId, string Type, string Status, DateTime StartTime);
 record EventDto(long EventId, DateTime EventTime, string EventType, string Summary, int? Attempt, string RawJson);
-record EventsResponse(string WorkflowId, string RunId, string Status, bool IsClosed, List<EventDto> Events, List<PendingActivityDto> PendingActivities);
+record EventsResponse(string WorkflowId, string RunId, string Status, bool IsClosed, List<EventDto> Events, List<PendingActivityDto> PendingActivities, string? SdkName, string? SdkVersion);
 record PendingActivityDto(
     string ActivityId,
     string ActivityType,

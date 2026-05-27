@@ -271,6 +271,7 @@
     <div class="meta">
         <span>Run ID: <code id="run-id">—</code></span>
         <span>Status: <span id="wf-status" class="status">—</span></span>
+        <span>SDK: <span id="sdk-info">—</span></span>
         <span id="poll-status" style="color:#888;">—</span>
         <button id="tools-toggle" class="tools-toggle" title="Show/hide tools">⚙️ Tools</button>
     </div>
@@ -670,6 +671,15 @@
 
             wfStatusEl.textContent = eventsData.status;
             wfStatusEl.className = `status status-${eventsData.status}`;
+
+            const sdkInfoEl = document.getElementById('sdk-info');
+            if (eventsData.sdkName) {
+                sdkInfoEl.textContent = eventsData.sdkVersion
+                    ? `${eventsData.sdkName} ${eventsData.sdkVersion}`
+                    : eventsData.sdkName;
+            } else {
+                sdkInfoEl.textContent = '—';
+            }
 
             events = eventsData.events ?? [];
             pendingActivities = eventsData.pendingActivities ?? [];
